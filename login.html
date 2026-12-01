@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>QR Mantraa Login</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <button class="btn btn-small theme-fab" id="themeBtn" type="button">Theme</button>
+  <main class="login-card">
+    <div class="brand" style="margin-bottom:18px"><span class="brand-logo">Q</span> QR Mantraa</div>
+    <h1>Log in</h1>
+    <p class="muted small">Cafe owners, staff and the platform owner use this page.</p>
+    <form id="loginForm">
+      <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-primary btn-block" id="loginBtn" type="submit">Log in</button>
+    </form>
+    <button class="btn btn-block" id="resetBtn" type="button" style="margin-top:10px">Send password reset email</button>
+    <div id="message" style="margin-top:14px"></div>
+    <p class="muted small" style="margin-top:18px"><a href="index.html">Back to customer menu</a></p>
+  </main>
+  <div id="toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/common.js"></script>
+  <script src="assets/login.js"></script>
+</body>
+</html>

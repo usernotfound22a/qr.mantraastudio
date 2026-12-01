@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>QR Mantraa Admin</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-logo">Q</span> QR Mantraa Admin</div>
+      <nav class="nav" id="adminNav">
+        <a class="nav-link active" href="#overview">Overview</a>
+        <a class="nav-link" href="#clients">Clients & cafes</a>
+        <a class="nav-link" href="#plans">Plans</a>
+        <a class="nav-link" href="#settings">Settings</a>
+        <a class="nav-link" href="#audit">Audit log</a>
+      </nav>
+    </aside>
+    <main class="main wide">
+      <div class="topbar">
+        <div><h1 id="pageTitle">Platform overview</h1><p class="muted small" id="adminEmail"></p></div>
+        <div class="topbar-actions">
+          <button class="btn btn-small" id="themeBtn" type="button">Theme</button>
+          <button class="btn btn-small" id="logoutBtn" type="button">Log out</button>
+        </div>
+      </div>
+      <div id="adminApp"><div class="loading"><span class="spinner"></span>Loading admin…</div></div>
+    </main>
+  </div>
+  <div id="toast" class="toast"></div>
+  <noscript><div class="center-card">Please enable JavaScript to use the admin dashboard.</div></noscript>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/common.js"></script>
+  <script src="assets/admin.js"></script>
+</body>
+</html>

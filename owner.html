@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>QR Mantraa Dashboard</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-logo">Q</span> QR Mantraa</div>
+      <nav class="nav" id="ownerNav">
+        <a class="nav-link active" href="#overview">Overview</a>
+        <a class="nav-link" href="#orders">Orders</a>
+        <a class="nav-link" href="#menu">Menu</a>
+        <a class="nav-link" href="#feedback">Feedback</a>
+        <a class="nav-link" href="#qr">QR codes</a>
+        <a class="nav-link" href="#settings">Settings</a>
+        <a class="nav-link" href="#staff">Staff</a>
+      </nav>
+    </aside>
+    <main class="main wide">
+      <div id="supportBanner"></div>
+      <div class="topbar">
+        <div>
+          <h1 id="pageTitle">Cafe dashboard</h1>
+          <div id="branchBox"></div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-small" id="themeBtn" type="button">Theme</button>
+          <button class="btn btn-small" id="logoutBtn" type="button">Log out</button>
+        </div>
+      </div>
+      <div id="ownerApp"><div class="loading"><span class="spinner"></span>Loading dashboard…</div></div>
+    </main>
+  </div>
+  <div id="toast" class="toast"></div>
+  <noscript><div class="center-card">Please enable JavaScript to use the dashboard.</div></noscript>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/common.js"></script>
+  <script src="assets/owner.js"></script>
+</body>
+</html>
