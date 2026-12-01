@@ -28,8 +28,9 @@ A multi-tenant QR menu and WhatsApp ordering platform for cafes and restaurants.
 | `assets/login.js` | Login logic. |
 | `assets/owner.js` | Owner dashboard logic. |
 | `assets/admin.js` | Super admin logic. |
-| `sql/001_full_setup.sql` | Main migration. Run once in Supabase SQL Editor. |
+| `sql/001_full_setup.sql` | Main setup SQL, mirrored into `supabase/migrations/`. |
 | `sql/002_rls_checks.sql` | RLS checks with placeholder UUIDs. |
+| `supabase/` | Supabase CLI project config and migrations. |
 | `DEPLOYMENT.md` | Beginner setup guide. |
 | `ONBOARDING-CHECKLIST.md` | Repeatable client onboarding checklist. |
 | `LIMITATIONS.md` | Limits, upgrade path, backups, and growth plan. |

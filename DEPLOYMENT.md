@@ -10,6 +10,27 @@ This guide assumes no prior Supabase or static hosting experience.
 
 ## 2. Run the database setup
 
+### CLI method (recommended)
+
+Use a dedicated Supabase project. Do not push this migration into a project that already has unrelated `public` tables; conflicting table names such as `subscriptions` will fail.
+
+```bash
+npx --yes supabase@3.4.0 login
+npx --yes supabase@3.4.0 link --project-ref YOUR_PROJECT_REF
+npx --yes supabase@3.4.0 db push --remote --dry-run
+npx --yes supabase@3.4.0 db push --remote --yes
+```
+
+For local testing:
+
+```bash
+npx --yes supabase@3.4.0 start
+npx --yes supabase@3.4.0 db reset
+npx --yes supabase@3.4.0 db lint
+```
+
+### Dashboard method
+
 1. Open **SQL Editor → New query**.
 2. Paste the full contents of `sql/001_full_setup.sql`.
 3. Click **Run**.
@@ -47,14 +68,13 @@ In **Authentication → URL Configuration**, set the site URL to your deployed s
 
 ## 5. Configure the frontend
 
-Open `assets/config.js` and replace both placeholders:
+Open `assets/config.js` and set your hosted values:
 
 ```js
 window.QRMENU = {
   SUPABASE_URL: 'https://YOUR-PROJECT.supabase.co',
   SUPABASE_ANON_KEY: 'YOUR-PUBLIC-ANON-OR-PUBLISHABLE-KEY',
-  SITE_BASE_URL: 'https://YOUR-SITE-URL',
-  db: null
+  SITE_BASE_URL: 'https://YOUR-SITE-URL'
 };
 ```
 

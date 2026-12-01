@@ -719,8 +719,13 @@ declare
   v_tenant_id uuid;
   v_cafe_id uuid;
 begin
-  if tg_op = 'UPDATE' and new.role is not distinct from old.role and new.tenant_id is not distinct from old.tenant_id then
-    return new;
+  if tg_table_name = 'profiles' then
+    if tg_op = 'UPDATE' and new.role is not distinct from old.role and new.tenant_id is not distinct from old.tenant_id then
+      return new;
+    end if;
+    if new.role <> 'staff' or new.tenant_id is null then
+      return new;
+    end if;
   end if;
 
   if tg_table_name = 'cafes' then
@@ -978,7 +983,6 @@ declare
   v_plan record;
   v_slug text := lower(trim(p_slug));
   v_whatsapp text := regexp_replace(coalesce(p_whatsapp, ''), '[^0-9]', '', 'g');
-  v_table_no integer;
   v_paid_until date := coalesce(p_paid_until, current_date + 30);
 begin
   if not (select private.is_super_admin()) then
