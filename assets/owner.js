@@ -318,6 +318,11 @@
         }).join('') + '</select>';
     } else if (field.type === 'textarea') {
       control = '<textarea name="' + Q.esc(field.name) + '"' + (field.required ? ' required' : '') + '>' + Q.esc(value) + '</textarea>';
+    } else if (field.type === 'file') {
+      const preview = field.preview ? Q.safeUrl(field.preview) : '';
+      control = '<div class="image-field"><img class="image-preview" src="' + Q.esc(preview) + '" alt=""' + (preview ? '' : ' hidden') + '>' +
+        '<input id="modal-' + Q.esc(field.name) + '" name="' + Q.esc(field.name) + '" type="file"' +
+        (field.accept ? ' accept="' + Q.esc(field.accept) + '"' : '') + '></div>';
     } else if (field.type === 'checkbox') {
       control = '<input type="checkbox" name="' + Q.esc(field.name) + '"' + (field.checked ? ' checked' : '') + '>';
     } else {
@@ -340,6 +345,17 @@
     document.body.appendChild(overlay);
     overlay.querySelector('#closeModal').addEventListener('click', function () { overlay.remove(); });
     overlay.addEventListener('click', function (event) { if (event.target === overlay) overlay.remove(); });
+    overlay.querySelectorAll('input[type="file"]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        const preview = input.closest('.field') && input.closest('.field').querySelector('.image-preview');
+        const file = input.files && input.files[0];
+        if (!preview || !file) return;
+        const url = URL.createObjectURL(file);
+        preview.onload = function () { URL.revokeObjectURL(url); };
+        preview.src = url;
+        preview.hidden = false;
+      });
+    });
     overlay.querySelector('#modalForm').addEventListener('submit', async function (event) {
       event.preventDefault();
       const submit = overlay.querySelector('button[type="submit"]');
@@ -348,7 +364,7 @@
       const values = {};
       fields.forEach(function (field) {
         const input = overlay.querySelector('[name="' + field.name + '"]');
-        values[field.name] = field.type === 'checkbox' ? input.checked : input.value;
+        values[field.name] = field.type === 'checkbox' ? input.checked : (field.type === 'file' ? (input.files && input.files[0]) || null : input.value);
       });
       try {
         await onSubmit(values);
@@ -359,6 +375,46 @@
         submit.textContent = 'Save';
       }
     });
+  }
+
+  function readImageFile(file) {
+    return new Promise(function (resolve, reject) {
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = function () { URL.revokeObjectURL(url); resolve(image); };
+      image.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Could not read that image.')); };
+      image.src = url;
+    });
+  }
+
+  async function uploadMenuImage(file) {
+    if (!file) return '';
+    if (!/^image\/(jpeg|png|webp)$/i.test(file.type || '')) throw new Error('Choose a JPG, PNG or WebP image.');
+    if (file.size > 10 * 1024 * 1024) throw new Error('Image must be 10 MB or smaller.');
+    const image = await readImageFile(file);
+    const max = 1600;
+    const scale = Math.min(1, max / image.naturalWidth, max / image.naturalHeight);
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Could not prepare that image.');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, width, height);
+    context.drawImage(image, 0, 0, width, height);
+    const blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', 0.85); });
+    if (!blob) throw new Error('Could not prepare that image.');
+    const path = state.cafe.id + '/' + Date.now() + '-' + Q.uid().replace(/-/g, '').slice(0, 10) + '.jpg';
+    const { error } = await db.storage.from('menu-images').upload(path, blob, {
+      contentType: 'image/jpeg',
+      cacheControl: '31536000',
+      upsert: false
+    });
+    if (error) throw error;
+    const { data } = db.storage.from('menu-images').getPublicUrl(path);
+    return data.publicUrl;
   }
 
   async function loadMenuData() {
@@ -387,7 +443,10 @@
             '<button class="btn btn-small btn-danger" data-del-cat="' + Q.esc(category.id) + '">Delete</button>' +
             '<button class="btn btn-small btn-primary" data-add-item="' + Q.esc(category.id) + '">Add item</button></div>' : '') + '</div>' +
           (category.items.length ? category.items.map(function (item) {
-            return '<div class="list-row" style="align-items:flex-start"><div style="flex:1"><strong>' + Q.esc(item.name_en) + '</strong>' +
+            const photo = Q.safeUrl(item.photo_url);
+            return '<div class="list-row" style="align-items:flex-start">' +
+              (photo ? '<img class="menu-thumb" src="' + Q.esc(photo) + '" alt="">' : '') +
+              '<div style="flex:1"><strong>' + Q.esc(item.name_en) + '</strong>' +
               (item.name_ne ? ' · ' + Q.esc(item.name_ne) : '') +
               '<div class="muted small">' + Q.money(item.price, state.cafe.currency) + ' · ' + (item.available ? 'available' : 'sold out') + '</div>' +
               ((item.item_options || []).length ? '<div class="inline" style="margin-top:6px">' + item.item_options.map(function (option) {
@@ -460,15 +519,17 @@
           { name: 'description_en', label: 'English description', type: 'textarea' },
           { name: 'description_ne', label: 'Nepali description', type: 'textarea' },
           { name: 'price', label: 'Price', type: 'number', min: 0, step: '0.01', required: true },
-          { name: 'photo_url', label: 'Photo URL (optional)', type: 'url', placeholder: 'https://…' },
+          { name: 'photo_file', label: 'Upload image', type: 'file', accept: 'image/jpeg,image/png,image/webp', help: 'JPG, PNG or WebP up to 10 MB. Uploading replaces the photo URL.' },
+          { name: 'photo_url', label: 'Or paste an image URL', type: 'url', placeholder: 'https://' },
           { name: 'sort_order', label: 'Sort order', type: 'number', value: 0 },
           { name: 'available', label: 'Available now', type: 'checkbox', checked: true }
         ], async function (values) {
+          const photoUrl = values.photo_file ? await uploadMenuImage(values.photo_file) : (values.photo_url.trim() || null);
           const { error: saveError } = await db.from('items').insert({
             tenant_id: state.cafe.tenant_id, cafe_id: state.cafe.id, category_id: categoryId,
             name_en: values.name_en.trim(), name_ne: values.name_ne.trim() || null,
             description_en: values.description_en.trim(), description_ne: values.description_ne.trim() || null,
-            price: Number(values.price), photo_url: values.photo_url.trim() || null,
+            price: Number(values.price), photo_url: photoUrl,
             sort_order: Number(values.sort_order || 0), available: values.available
           });
           if (saveError) throw saveError;
@@ -486,14 +547,16 @@
           { name: 'description_en', label: 'English description', type: 'textarea', value: item.description_en || '' },
           { name: 'description_ne', label: 'Nepali description', type: 'textarea', value: item.description_ne || '' },
           { name: 'price', label: 'Price', type: 'number', min: 0, step: '0.01', value: item.price, required: true },
-          { name: 'photo_url', label: 'Photo URL', type: 'url', value: item.photo_url || '' },
+          { name: 'photo_file', label: 'Replace image', type: 'file', accept: 'image/jpeg,image/png,image/webp', preview: item.photo_url || '', help: 'Upload a new image, or leave empty to keep the current one.' },
+          { name: 'photo_url', label: 'Or paste an image URL', type: 'url', value: item.photo_url || '' },
           { name: 'sort_order', label: 'Sort order', type: 'number', value: item.sort_order },
           { name: 'available', label: 'Available now', type: 'checkbox', checked: item.available }
         ], async function (values) {
+          const photoUrl = values.photo_file ? await uploadMenuImage(values.photo_file) : (values.photo_url.trim() || null);
           const { error: saveError } = await db.from('items').update({
             name_en: values.name_en.trim(), name_ne: values.name_ne.trim() || null,
             description_en: values.description_en.trim(), description_ne: values.description_ne.trim() || null,
-            price: Number(values.price), photo_url: values.photo_url.trim() || null,
+            price: Number(values.price), photo_url: photoUrl,
             sort_order: Number(values.sort_order || 0), available: values.available
           }).eq('id', item.id);
           if (saveError) throw saveError;
