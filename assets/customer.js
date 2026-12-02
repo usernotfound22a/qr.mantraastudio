@@ -39,7 +39,7 @@
     const logo = Q.safeUrl(cafe.logo_url);
     let options = '<option value="">Takeaway / no table</option>';
     state.tables.forEach(function (table) {
-      options += '<option value="' + Q.esc(table.id) + '"' + (state.table && state.table.id === table.id ? ' selected' : '') + '>Table ' + Q.esc(table.number) + (table.name ? ' — ' + Q.esc(table.name) : '') + '</option>';
+      options += '<option value="' + Q.esc(table.id) + '"' + (state.table && state.table.id === table.id ? ' selected' : '') + '>Table ' + Q.esc(table.number) + (table.name && table.name !== 'Table ' + table.number ? ' — ' + Q.esc(table.name) : '') + '</option>';
     });
     return '<div class="customer-header" style="background:' + Q.esc(cafe.brand_color || '#0f766e') + '">' +
       '<div class="brand-row">' +
@@ -241,15 +241,26 @@
     return null;
   }
 
+  function draftOptions(item) {
+    if (Array.isArray(item.options)) return item.options;
+    try {
+      const parsed = JSON.parse(item.options_json || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
   function orderMessage(payload) {
     const order = payload.order;
     const cafe = state.cafe;
     const table = state.table;
     const lines = ['*' + cafe.name + '*', 'Order #' + order.id.slice(0, 8).toUpperCase()];
-    lines.push(table ? 'Table: ' + table.number + (table.name ? ' — ' + table.name : '') : 'Order type: Takeaway');
+    lines.push(table ? 'Table: ' + table.number + (table.name && table.name !== 'Table ' + table.number ? ' — ' + table.name : '') : 'Order type: Takeaway');
     lines.push('');
     payload.items.forEach(function (item) {
-      const options = item.options.length ? ' [' + item.options.map(function (o) { return o.name; }).join(', ') + ']' : '';
+      const optionsList = draftOptions(item);
+      const options = optionsList.length ? ' [' + optionsList.map(function (o) { return o.name; }).join(', ') + ']' : '';
       lines.push(item.qty + ' x ' + item.name + options + ' — ' + plainMoney(item.line_total, order.currency));
       if (item.note) lines.push('   Note: ' + item.note);
     });
@@ -289,11 +300,15 @@
     return { order: order, items: items };
   }
 
+  function isDuplicate(error) {
+    return Boolean(error) && (error.code === '23505' || /duplicate|unique/i.test(error.message || ''));
+  }
+
   async function saveOrder(payload) {
-    const orderResult = await db.from('orders').upsert(payload.order, { onConflict: 'id', ignoreDuplicates: true });
-    if (orderResult.error) throw orderResult.error;
-    const itemResult = await db.from('order_items').upsert(payload.items, { onConflict: 'id', ignoreDuplicates: true });
-    if (itemResult.error) throw itemResult.error;
+    const orderResult = await db.from('orders').insert(payload.order);
+    if (orderResult.error && !isDuplicate(orderResult.error)) throw orderResult.error;
+    const itemResult = await db.from('order_items').insert(payload.items);
+    if (itemResult.error && !isDuplicate(itemResult.error)) throw itemResult.error;
   }
 
   function queuePayload(payload) {
@@ -391,7 +406,7 @@
     }
     if (route.type === 'none' || route.type === 'invalid') {
       app.innerHTML = '<div class="center-card"><h1>QR Mantraa</h1><p>Open the QR code on your table to see the menu.</p>' +
-        '<p class="muted small">Cafe owners can <a href="login.html">log in here</a>.</p></div>';
+        '<p class="muted small">Cafe owners can <a href="login.html">log in here</a>. New to QR Mantraa? <a href="landing.html">See how it works</a>.</p></div>';
       return;
     }
 

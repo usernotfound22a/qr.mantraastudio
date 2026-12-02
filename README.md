@@ -15,6 +15,7 @@ A multi-tenant QR menu and WhatsApp ordering platform for cafes and restaurants.
 
 | File | Purpose |
 | --- | --- |
+| `landing.html` | Public marketing landing page with live demo QR. |
 | `index.html` | Customer menu/cart/order app. |
 | `feedback.html` | Standalone feedback form. |
 | `login.html` | Login for owners, staff, and super admin. |
@@ -23,6 +24,8 @@ A multi-tenant QR menu and WhatsApp ordering platform for cafes and restaurants.
 | `assets/config.js` | Supabase URL and public anon key. Fill this before use. |
 | `assets/common.js` | Shared helpers, auth, routing, formatting, CSV/export helpers. |
 | `assets/style.css` | Mobile-first light/dark theme and print styles. |
+| `assets/landing.css` | Marketing landing page styles. |
+| `assets/landing.js` | Landing nav and demo QR code. |
 | `assets/customer.js` | Customer menu and ordering logic. |
 | `assets/feedback.js` | Feedback form logic. |
 | `assets/login.js` | Login logic. |

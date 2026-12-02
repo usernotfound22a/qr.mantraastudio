@@ -1,0 +1,9 @@
+*.md
+.env*
+.git
+.gitignore
+.vercelignore
+.vercel
+sql
+supabase
+netlify.toml

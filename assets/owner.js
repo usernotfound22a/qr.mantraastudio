@@ -42,11 +42,11 @@
     });
 
     if (isStaff()) {
-      ['menu', 'feedback', 'settings', 'staff'].forEach(function (name) {
+      ['overview', 'menu', 'feedback', 'qr', 'settings', 'staff'].forEach(function (name) {
         const link = nav.querySelector('[href="#' + name + '"]');
         if (link) link.style.display = 'none';
       });
-      if (['menu', 'feedback', 'settings', 'staff'].includes(activeTab())) location.hash = '#orders';
+      if (activeTab() !== 'orders') location.hash = '#orders';
     }
 
     if (supportMode()) {
@@ -269,7 +269,7 @@
         return '<article class="card order-card"><div class="card-header"><div><strong>#' + Q.esc(order.id.slice(0, 8).toUpperCase()) + '</strong>' +
           '<div class="muted small">' + Q.esc(Q.formatDate(order.created_at, true)) + '</div></div>' +
           '<span class="badge ' + Q.esc(order.status) + '">' + Q.esc(order.status) + '</span></div>' +
-          '<div class="muted small">' + Q.esc(order.table_number ? 'Table ' + order.table_number + (order.table_name ? ' — ' + order.table_name : '') : 'Takeaway') +
+          '<div class="muted small">' + Q.esc(order.table_number ? 'Table ' + order.table_number + (order.table_name && order.table_name !== 'Table ' + order.table_number ? ' — ' + order.table_name : '') : 'Takeaway') +
           ' · ' + Q.esc(order.customer_token.slice(0, 8)) + '</div>' +
           '<div style="margin:10px 0">' + lines.map(function (line) {
             return '<div class="list-row"><span>' + Q.esc(line.quantity) + ' × ' + Q.esc(line.name) +
