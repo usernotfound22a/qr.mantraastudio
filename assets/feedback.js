@@ -14,7 +14,7 @@
 
   function pausedHtml(cafe) {
     return '<div class="customer-header" style="background:' + Q.esc(cafe.brand_color || '#0f766e') + '">' +
-      '<div class="brand-row"><div class="brand-logo">Q</div><div><h1>' + Q.esc(cafe.name) + '</h1><p>Feedback</p></div></div></div>' +
+      '<div class="brand-row"><img class="brand-logo" src="assets/logo-dark-128.png" alt="" width="34" height="34"><div><h1>' + Q.esc(cafe.name) + '</h1><p>Feedback</p></div></div></div>' +
       '<div class="card"><h2>Thank you for your interest</h2><p>This menu is temporarily unavailable. Please try again later.</p>' +
       '<a class="btn" href="index.html#">Back to menu list</a></div>';
   }
@@ -23,7 +23,7 @@
     const logo = Q.safeUrl(cafe.logo_url);
     return '<div class="customer-header" style="background:' + Q.esc(cafe.brand_color || '#0f766e') + '">' +
       '<div class="brand-row">' +
-      (logo ? '<img src="' + Q.esc(logo) + '" alt="">' : '<div class="brand-logo">Q</div>') +
+      (logo ? '<img src="' + Q.esc(logo) + '" alt="">' : '<img class="brand-logo" src="assets/logo-dark-128.png" alt="" width="34" height="34">') +
       '<div><h1>' + Q.esc(cafe.name) + '</h1><p>Share your feedback' + (orderId ? ' for this order' : '') + '</p></div></div></div>' +
       '<div class="card"><form id="feedbackForm">' +
       '<div class="field"><label>Food rating</label><div class="stars" id="stars-food">' + starHtml('food', 0) + '</div></div>' +

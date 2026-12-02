@@ -96,7 +96,8 @@ button, input, select, textarea { font: inherit; }
 }
 
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; }
-.brand-logo { width: 34px; height: 34px; border-radius: 10px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 900; }
+.brand-logo { width: 34px; height: 34px; flex: 0 0 auto; border-radius: 10px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 900; }
+img.brand-logo { object-fit: contain; background: transparent; }
 
 .main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 18px 16px 80px; }
 .main.wide { max-width: 1500px; }

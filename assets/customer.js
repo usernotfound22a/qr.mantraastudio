@@ -28,7 +28,7 @@
 
   function pausedHtml(cafe) {
     return '<div class="customer-header" style="background:' + Q.esc(cafe.brand_color || '#0f766e') + '">' +
-      '<div class="brand-row"><div class="brand-logo">Q</div><div><h1>' + Q.esc(cafe.name) + '</h1><p>Menu</p></div></div></div>' +
+      '<div class="brand-row"><img class="brand-logo" src="assets/logo-dark-128.png" alt="" width="34" height="34"><div><h1>' + Q.esc(cafe.name) + '</h1><p>Menu</p></div></div></div>' +
       '<div class="card"><h2>This menu is temporarily unavailable</h2>' +
       '<p>The cafe has paused its menu right now. Please try again in a little while.</p>' +
       '<a class="btn" href="index.html#">Back</a></div>';
@@ -43,7 +43,7 @@
     });
     return '<div class="customer-header" style="background:' + Q.esc(cafe.brand_color || '#0f766e') + '">' +
       '<div class="brand-row">' +
-      (logo ? '<img src="' + Q.esc(logo) + '" alt="' + Q.esc(cafe.name) + ' logo">' : '<div class="brand-logo">Q</div>') +
+      (logo ? '<img src="' + Q.esc(logo) + '" alt="' + Q.esc(cafe.name) + ' logo">' : '<img class="brand-logo" src="assets/logo-dark-128.png" alt="" width="34" height="34">') +
       '<div style="flex:1"><h1>' + Q.esc(cafe.name) + '</h1><p>' + Q.esc(cafe.currency || 'Rs') + ' · Scan. Order. Enjoy.</p></div></div>' +
       '<div class="field" style="margin:12px 0 0"><label for="tableSelect">Your table</label>' +
       '<select id="tableSelect">' + options + '</select></div></div>';
