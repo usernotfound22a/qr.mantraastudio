@@ -11,18 +11,26 @@
   <button class="btn btn-small theme-fab" id="themeBtn" type="button">Theme</button>
   <main class="login-card">
     <a class="brand" href="landing.html" style="margin-bottom:18px;color:inherit;text-decoration:none"><span class="brand-logo">Q</span> QR Mantraa</a>
-    <h1>Log in</h1>
-    <p class="muted small">Cafe owners, staff and the platform owner use this page.</p>
+    <h1 id="loginTitle">Log in</h1>
+    <p class="muted small" id="loginIntro">Cafe owners, staff and the platform owner use this page.</p>
     <form id="loginForm">
       <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div>
       <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
       <button class="btn btn-primary btn-block" id="loginBtn" type="submit">Log in</button>
+    </form>
+    <form id="recoveryForm" hidden>
+      <p class="muted small">Choose a new password for your account, then you will be taken to your dashboard.</p>
+      <div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="field"><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+      <button class="btn btn-primary btn-block" id="recoveryBtn" type="submit">Set new password</button>
+      <button class="btn btn-block" id="backToLogin" type="button" style="margin-top:10px">Back to log in</button>
     </form>
     <button class="btn btn-block" id="resetBtn" type="button" style="margin-top:10px">Send password reset email</button>
     <div id="message" style="margin-top:14px"></div>
     <p class="muted small" style="margin-top:18px"><a href="landing.html">Back to home</a> &middot; <a href="index.html#lakeside-cafe">Customer menu</a></p>
   </main>
   <div id="toast" class="toast"></div>
+  <script>window.__recovery = /(?:^|[#&?])type=recovery(?:&|$)/.test(location.hash + location.search);</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="assets/config.js"></script>
   <script src="assets/common.js"></script>
