@@ -342,6 +342,7 @@ img.brand-mark {
 
 .hero-visual {
   position: relative;
+  isolation: isolate;
   min-height: 700px;
   display: flex;
   align-items: center;
@@ -368,13 +369,17 @@ img.brand-mark {
   pointer-events: none;
 }
 
-.phone-shell img {
+.phone-shell img,
+.phone-video {
+  display: block;
   width: 100%;
   height: 620px;
   object-fit: cover;
   object-position: top;
   border-radius: 29px;
 }
+
+.phone-video { background: var(--ink); }
 
 .phone-top {
   position: absolute;
@@ -422,13 +427,35 @@ img.brand-mark {
   transform: rotate(1.2deg);
 }
 
-.qr-card canvas {
+.qr-code {
+  position: relative;
   flex: 0 0 112px;
-  width: 112px !important;
-  height: 112px !important;
+  width: 112px;
+  height: 112px;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: #fff;
+  overflow: hidden;
+}
+
+.qr-card canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.qr-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 44%;
+  background: linear-gradient(to bottom, rgba(15, 118, 110, 0), rgba(15, 118, 110, 0.3), rgba(15, 118, 110, 0));
+  border-bottom: 2px solid rgba(15, 118, 110, 0.8);
+  opacity: 0;
+  pointer-events: none;
+  animation: qr-scan 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .qr-card strong {
@@ -453,14 +480,11 @@ img.brand-mark {
 }
 
 .qr-fallback {
+  position: absolute;
+  inset: 0;
   display: grid;
-  flex: 0 0 112px;
-  width: 112px;
-  min-height: 112px;
   place-items: center;
   padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
   color: var(--teal-dark);
   font-size: 0.7rem;
   font-weight: 700;
@@ -1103,6 +1127,126 @@ img.brand-mark {
   line-height: 1.7;
 }
 
+/* Reveal on scroll */
+
+html.js .reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.js .reveal[data-delay="1"] { transition-delay: 110ms; }
+html.js .reveal[data-delay="2"] { transition-delay: 220ms; }
+
+html.js .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Motion */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(26px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes float-a {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -14px; }
+}
+
+@keyframes float-b {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -9px; }
+}
+
+@keyframes ticket-in {
+  from { opacity: 0; translate: 46px -18px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes tag-in {
+  from { opacity: 0; translate: 0 -12px; scale: 0.8; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+@keyframes glow {
+  0%, 100% { opacity: 0.5; scale: 0.94; }
+  50% { opacity: 1; scale: 1.06; }
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(233, 162, 59, 0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(233, 162, 59, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(233, 162, 59, 0); }
+}
+
+@keyframes qr-scan {
+  0% { transform: translateY(-130%); opacity: 0; }
+  10% { opacity: 1; }
+  45% { transform: translateY(340%); opacity: 1; }
+  55% { transform: translateY(340%); opacity: 0; }
+  100% { transform: translateY(340%); opacity: 0; }
+}
+
+.hero-copy > * {
+  animation: rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-copy > *:nth-child(1) { animation-delay: 60ms; }
+.hero-copy > *:nth-child(2) { animation-delay: 150ms; }
+.hero-copy > *:nth-child(3) { animation-delay: 240ms; }
+.hero-copy > *:nth-child(4) { animation-delay: 330ms; }
+.hero-copy > *:nth-child(5) { animation-delay: 420ms; }
+.hero-copy > *:nth-child(6) { animation-delay: 510ms; }
+
+.hero-visual { animation: fade-in 900ms 260ms both; }
+
+.hero-visual::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: min(520px, 92%);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(15, 118, 110, 0.2), rgba(15, 118, 110, 0) 68%);
+  animation: glow 7s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.phone-shell { animation: float-a 7s ease-in-out infinite; }
+
+.qr-card { animation: float-b 9s ease-in-out -3s infinite; }
+
+.order-ticket { animation: ticket-in 800ms cubic-bezier(0.22, 1, 0.36, 1) 560ms both; }
+
+.phone-tag { animation: tag-in 620ms cubic-bezier(0.34, 1.56, 0.64, 1) 940ms both; }
+
+.ticket-top span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ticket-top span:first-child::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  animation: pulse-ring 1.9s ease-out infinite;
+}
+
 /* Responsive */
 
 @media (max-width: 1080px) {
@@ -1115,17 +1259,18 @@ img.brand-mark {
 
   .phone-shell { width: 265px; }
 
-  .phone-shell img { height: 540px; }
+  .phone-shell img,
+  .phone-video { height: 540px; }
 
   .qr-card {
     left: -10px;
     width: 252px;
   }
 
-  .qr-card canvas {
+  .qr-code {
     flex-basis: 96px;
-    width: 96px !important;
-    height: 96px !important;
+    width: 96px;
+    height: 96px;
   }
 
   .order-ticket {
@@ -1195,7 +1340,8 @@ img.brand-mark {
     transform: rotate(-0.7deg);
   }
 
-  .phone-shell img { height: 600px; }
+  .phone-shell img,
+  .phone-video { height: 600px; }
 
   .qr-card,
   .order-ticket {
@@ -1382,7 +1528,14 @@ img.brand-mark {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
+  }
+
+  html.js .reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

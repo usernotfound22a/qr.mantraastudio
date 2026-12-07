@@ -20,6 +20,38 @@
     });
   }
 
+  var revealItems = document.querySelectorAll('.reveal');
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (revealItems.length) {
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+      revealItems.forEach(function (el) { el.classList.add('is-visible'); });
+    } else {
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        });
+      }, { rootMargin: '0px 0px -10% 0px', threshold: 0 });
+
+      revealItems.forEach(function (el) { observer.observe(el); });
+    }
+  }
+
+  window.__qrRevealReady = true;
+
+  var video = document.querySelector('.phone-video');
+  if (video) {
+    if (reduceMotion) {
+      video.removeAttribute('autoplay');
+      video.pause();
+    } else {
+      var play = video.play();
+      if (play && typeof play.catch === 'function') play.catch(function () {});
+    }
+  }
+
   var canvas = document.getElementById('demoQr');
   if (!canvas) return;
 

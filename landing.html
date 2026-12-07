@@ -16,6 +16,14 @@
   <link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="assets/landing.css">
+  <script>
+    document.documentElement.className += ' js';
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        if (!window.__qrRevealReady) document.documentElement.classList.remove('js');
+      }, 1500);
+    });
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -75,12 +83,18 @@
         <div class="hero-visual" aria-label="QR Mantraa customer menu and demo QR code">
           <div class="phone-shell">
             <div class="phone-top"></div>
-            <img src="screenshots/02-customer-menu.png" alt="Lakeside Cafe menu on a mobile phone, showing items, prices and an add button" width="390" height="844">
+            <video class="phone-video" autoplay muted loop playsinline preload="metadata" poster="screenshots/02-customer-menu.png" aria-label="Short preview video">
+              <source src="score-mantra-live-ad-9x16.mp4" type="video/mp4">
+              <img src="screenshots/02-customer-menu.png" alt="Lakeside Cafe menu on a mobile phone, showing items, prices and an add button" width="390" height="844">
+            </video>
             <div class="phone-tag">Live demo menu</div>
           </div>
 
           <div class="qr-card">
-            <canvas id="demoQr" width="164" height="164" aria-label="QR code for the Lakeside Cafe demo menu"></canvas>
+            <div class="qr-code">
+              <canvas id="demoQr" width="164" height="164" aria-label="QR code for the Lakeside Cafe demo menu"></canvas>
+              <span class="qr-scan" aria-hidden="true"></span>
+            </div>
             <div>
               <strong>Try it now</strong>
               <p>Scan with your phone camera.</p>
@@ -113,14 +127,14 @@
 
     <section class="section problem" id="product">
       <div class="wrap">
-        <div class="section-head">
+        <div class="section-head reveal">
           <p class="eyebrow">The everyday problem</p>
           <h2>A menu gets reprinted. A WhatsApp message gets buried. A table waits.</h2>
           <p class="section-lede">QR Mantraa is not trying to replace your POS or your accountant. It handles the small, repetitive part: showing the menu and taking the order.</p>
         </div>
 
         <div class="compare">
-          <div class="compare-col before">
+          <div class="compare-col before reveal">
             <h3>Without it</h3>
             <ul>
               <li>Price changes mean another print run.</li>
@@ -129,7 +143,7 @@
               <li>Feedback disappears with the bill.</li>
             </ul>
           </div>
-          <div class="compare-col after">
+          <div class="compare-col after reveal" data-delay="1">
             <h3>With QR Mantraa</h3>
             <ul>
               <li>One permanent QR per table. Change the menu, keep the code.</li>
@@ -144,13 +158,13 @@
 
     <section class="section how" id="how">
       <div class="wrap">
-        <div class="section-head narrow">
+        <div class="section-head narrow reveal">
           <p class="eyebrow">Three steps, one phone</p>
           <h2>From scan to order without a new app.</h2>
         </div>
 
         <div class="steps">
-          <article class="step">
+          <article class="step reveal">
             <span class="step-number">01</span>
             <h3>They scan the table card.</h3>
             <p>The table number is already in the link. No typing, no downloads, no account.</p>
@@ -159,7 +173,7 @@
             </figure>
           </article>
 
-          <article class="step">
+          <article class="step reveal" data-delay="1">
             <span class="step-number">02</span>
             <h3>They choose what they actually want.</h3>
             <p>Size, extras, a note for the kitchen, and dine-in or takeaway. The price updates before they send.</p>
@@ -168,7 +182,7 @@
             </figure>
           </article>
 
-          <article class="step">
+          <article class="step reveal" data-delay="2">
             <span class="step-number">03</span>
             <h3>You get the order in two places.</h3>
             <p>It is saved in the dashboard, then sent to WhatsApp. Staff move it from new to preparing to served.</p>
@@ -182,7 +196,7 @@
 
     <section class="section owner">
       <div class="wrap owner-grid">
-        <div class="owner-copy">
+        <div class="owner-copy reveal">
           <p class="eyebrow">The owner screen</p>
           <h2>Built for the person behind the counter.</h2>
           <p class="section-lede">The dashboard is deliberately plain: orders first, then menu, tables, feedback and staff. If a task takes more than a few taps, it does not belong on this screen.</p>
@@ -215,7 +229,7 @@
           </div>
         </div>
 
-        <div class="owner-visual">
+        <div class="owner-visual reveal" data-delay="1">
           <figure class="screen-card">
             <div class="screen-bar"><span></span><span></span><span></span><em>Owner / Orders</em></div>
             <img src="screenshots/07-owner-orders.png" alt="Cafe owner orders page with order statuses" loading="lazy" decoding="async">
@@ -230,20 +244,20 @@
 
     <section class="section tour">
       <div class="wrap">
-        <div class="section-head narrow">
+        <div class="section-head narrow reveal">
           <p class="eyebrow">A small tour</p>
           <h2>The parts your team will actually touch.</h2>
         </div>
         <div class="tour-grid">
-          <figure>
+          <figure class="reveal">
             <img src="screenshots/07-owner-menu.png" alt="Menu editor with categories and add item buttons" loading="lazy" decoding="async">
             <figcaption><strong>Menu</strong> Add an item, change a price, mark something sold out.</figcaption>
           </figure>
-          <figure>
+          <figure class="reveal" data-delay="1">
             <img src="screenshots/05-feedback.png" alt="Customer feedback form with food, service and overall ratings" loading="lazy" decoding="async">
             <figcaption><strong>Feedback</strong> A short form customers can open from the thank-you page.</figcaption>
           </figure>
-          <figure>
+          <figure class="reveal" data-delay="2">
             <img src="screenshots/06-admin-clients.png" alt="Platform admin client list" loading="lazy" decoding="async">
             <figcaption><strong>Platform view</strong> Onboard a cafe, set its plan and support it from one place.</figcaption>
           </figure>
@@ -253,14 +267,14 @@
 
     <section class="section pricing" id="pricing">
       <div class="wrap">
-        <div class="section-head narrow">
+        <div class="section-head narrow reveal">
           <p class="eyebrow">Pricing</p>
           <h2>Simple monthly pricing.</h2>
           <p class="section-lede">Choose by how many branches you run. The menu, cart, WhatsApp orders and owner dashboard are included in every plan.</p>
         </div>
 
         <div class="price-grid">
-          <article class="price-card">
+          <article class="price-card reveal">
             <div class="price-head">
               <h3>Basic</h3>
               <p>For one cafe finding its rhythm.</p>
@@ -277,7 +291,7 @@
             <a class="btn btn-block" href="https://wa.me/9779827191231?text=Hi%20QR%20Mantraa%2C%20I%20want%20to%20see%20the%20Basic%20plan%20with%20my%20menu." target="_blank" rel="noopener">Ask about Basic</a>
           </article>
 
-          <article class="price-card featured">
+          <article class="price-card featured reveal" data-delay="1">
             <div class="price-head">
               <span class="tag">Most cafes</span>
               <h3>Pro</h3>
@@ -295,7 +309,7 @@
             <a class="btn btn-block btn-light" href="https://wa.me/9779827191231?text=Hi%20QR%20Mantraa%2C%20I%20want%20to%20see%20the%20Pro%20plan%20with%20my%20menu." target="_blank" rel="noopener">Ask about Pro</a>
           </article>
 
-          <article class="price-card">
+          <article class="price-card reveal" data-delay="2">
             <div class="price-head">
               <h3>Growth</h3>
               <p>For a group that keeps adding branches.</p>
@@ -318,14 +332,14 @@
 
     <section class="section questions" id="questions">
       <div class="wrap questions-grid">
-        <div>
+        <div class="reveal">
           <p class="eyebrow">Questions</p>
           <h2>What cafe owners usually ask.</h2>
           <p class="section-lede">If your question is not here, send it on WhatsApp. A real answer is better than a long brochure.</p>
           <a class="text-link" href="https://wa.me/9779827191231?text=Hi%20QR%20Mantraa%2C%20I%20have%20a%20question." target="_blank" rel="noopener">Ask on WhatsApp <span aria-hidden="true">&rarr;</span></a>
         </div>
 
-        <div class="faq">
+        <div class="faq reveal" data-delay="1">
           <details open>
             <summary>Do customers need to install an app?</summary>
             <p>No. The QR opens a normal web page. They can add it to their home screen, but they do not have to.</p>
@@ -360,11 +374,11 @@
 
     <section class="section final-cta">
       <div class="wrap final-inner">
-        <div>
+        <div class="reveal">
           <p class="eyebrow">See it with your own menu</p>
           <h2>Send a photo of your current menu. We will show you how it looks.</h2>
         </div>
-        <div class="final-actions">
+        <div class="final-actions reveal" data-delay="1">
           <a class="btn btn-light" href="https://wa.me/9779827191231?text=Hi%20QR%20Mantraa%2C%20I%20want%20a%20demo.%20I%20can%20send%20a%20photo%20of%20my%20menu." target="_blank" rel="noopener">Book on WhatsApp</a>
           <a class="text-link" href="https://qr.mantraastudio.com/#lakeside-cafe-table-1" target="_blank" rel="noopener">Try the live menu <span aria-hidden="true">&rarr;</span></a>
         </div>
