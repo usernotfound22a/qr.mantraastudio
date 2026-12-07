@@ -1,3 +1,6 @@
 .vercel
 .env*
 LOGIN-DETAILS.md
+ad/frames/
+ad/audio/
+ad/preview/
