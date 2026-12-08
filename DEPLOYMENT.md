@@ -35,7 +35,9 @@ npx --yes supabase@3.4.0 db lint
 2. Paste the full contents of `sql/001_full_setup.sql`.
 3. Click **Run**.
 4. You should see success. The script is safe to re-run.
-5. Run `sql/002_rls_checks.sql` only as a test. Replace the placeholder UUIDs with your real tenant/cafe/user IDs first, or leave it unrun.
+5. Run `sql/002_menu_images_storage.sql` next. It creates the `menu-images` storage bucket and the owner-only upload policies that menu photos need. Safe to re-run.
+6. Run `sql/003_business_profile.sql`. It adds the business profile columns (tagline, about, address, contact, socials, banner) and updates `cafe_public_status`. Safe to re-run.
+7. Run `sql/002_rls_checks.sql` only as a test. Replace the placeholder UUIDs with your real tenant/cafe/user IDs first, or leave it unrun.
 
 The migration creates tables, indexes, RLS policies, triggers, functions, starter plans, a starter menu template, and one demo cafe named **Lakeside Cafe** with slug `lakeside-cafe`.
 

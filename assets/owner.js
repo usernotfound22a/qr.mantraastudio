@@ -4,7 +4,7 @@
   const app = document.getElementById('ownerApp');
   const nav = document.getElementById('ownerNav');
   const supportCafeId = Q.qs('support');
-  const tabs = ['overview', 'orders', 'menu', 'feedback', 'qr', 'settings', 'staff'];
+  const tabs = ['overview', 'orders', 'menu', 'feedback', 'qr', 'profile', 'settings', 'staff'];
 
   const state = {
     profile: null,
@@ -42,7 +42,7 @@
     });
 
     if (isStaff()) {
-      ['overview', 'menu', 'feedback', 'qr', 'settings', 'staff'].forEach(function (name) {
+      ['overview', 'menu', 'feedback', 'qr', 'profile', 'settings', 'staff'].forEach(function (name) {
         const link = nav.querySelector('[href="#' + name + '"]');
         if (link) link.style.display = 'none';
       });
@@ -80,7 +80,10 @@
     let savedId = '';
     try { savedId = localStorage.getItem('qrmenu_owner_cafe') || ''; } catch (_) {}
     const chosen = cafes.find(function (cafe) { return cafe.id === savedId; }) || cafes[0];
-    if (state.cafe && state.cafe.id === chosen.id) return;
+    if (state.cafe && state.cafe.id === chosen.id) {
+      state.cafe = chosen;
+      return;
+    }
     state.cafe = chosen;
     try { localStorage.setItem('qrmenu_owner_cafe', chosen.id); } catch (_) {}
     setupRealtime();
@@ -134,6 +137,7 @@
       else if (state.tab === 'menu') await renderMenu();
       else if (state.tab === 'feedback') await renderFeedback();
       else if (state.tab === 'qr') await renderQr();
+      else if (state.tab === 'profile') await renderProfile();
       else if (state.tab === 'settings') await renderSettings();
       else if (state.tab === 'staff') await renderStaff();
     } catch (error) {
@@ -417,6 +421,29 @@
     return data.publicUrl;
   }
 
+  function isImageUrl(url) {
+    if (!/^https?:\/\//i.test(url)) return Promise.resolve(false);
+    return new Promise(function (resolve) {
+      const probe = new Image();
+      const done = function (ok) { clearTimeout(timer); probe.onload = probe.onerror = null; resolve(ok); };
+      const timer = setTimeout(function () { done(false); }, 12000);
+      probe.onload = function () { done(true); };
+      probe.onerror = function () { done(false); };
+      probe.src = url;
+    });
+  }
+
+  async function resolvePhotoUrl(values, currentUrl) {
+    if (values.photo_file) return uploadMenuImage(values.photo_file);
+    const pasted = String(values.photo_url || '').trim();
+    if (!pasted) return null;
+    if (currentUrl && pasted === currentUrl) return pasted;
+    if (!(await isImageUrl(pasted))) {
+      throw new Error('That link does not load as an image. Upload a file, or paste a direct image link (it must open as a picture on its own).');
+    }
+    return pasted;
+  }
+
   async function loadMenuData() {
     const { data, error } = await db.from('categories')
       .select('id,name_en,name_ne,sort_order,active,items(id,name_en,name_ne,description_en,description_ne,price,photo_url,available,sort_order,item_options(id,kind,group_name,name_en,name_ne,price_extra,sort_order,active))')
@@ -445,7 +472,7 @@
           (category.items.length ? category.items.map(function (item) {
             const photo = Q.safeUrl(item.photo_url);
             return '<div class="list-row" style="align-items:flex-start">' +
-              (photo ? '<img class="menu-thumb" src="' + Q.esc(photo) + '" alt="">' : '') +
+              (photo ? '<img class="menu-thumb" data-photo src="' + Q.esc(photo) + '" alt="">' : '') +
               '<div style="flex:1"><strong>' + Q.esc(item.name_en) + '</strong>' +
               (item.name_ne ? ' · ' + Q.esc(item.name_ne) : '') +
               '<div class="muted small">' + Q.money(item.price, state.cafe.currency) + ' · ' + (item.available ? 'available' : 'sold out') + '</div>' +
@@ -461,6 +488,7 @@
           }).join('') : '<div class="empty-state">No items in this category.</div>') + '</section>';
       }).join('') : '<div class="empty-state">No menu yet. Add a category to start.</div>');
     app.innerHTML = html;
+    Q.watchImages(app);
 
     const categoryById = function (id) { return categories.find(function (category) { return category.id === id; }); };
     const itemLookup = {};
@@ -520,11 +548,11 @@
           { name: 'description_ne', label: 'Nepali description', type: 'textarea' },
           { name: 'price', label: 'Price', type: 'number', min: 0, step: '0.01', required: true },
           { name: 'photo_file', label: 'Upload image', type: 'file', accept: 'image/jpeg,image/png,image/webp', help: 'JPG, PNG or WebP up to 10 MB. Uploading replaces the photo URL.' },
-          { name: 'photo_url', label: 'Or paste an image URL', type: 'url', placeholder: 'https://' },
+          { name: 'photo_url', label: 'Or paste an image URL', type: 'url', placeholder: 'https://', help: 'Must be a direct link that opens as a picture on its own.' },
           { name: 'sort_order', label: 'Sort order', type: 'number', value: 0 },
           { name: 'available', label: 'Available now', type: 'checkbox', checked: true }
         ], async function (values) {
-          const photoUrl = values.photo_file ? await uploadMenuImage(values.photo_file) : (values.photo_url.trim() || null);
+          const photoUrl = await resolvePhotoUrl(values, null);
           const { error: saveError } = await db.from('items').insert({
             tenant_id: state.cafe.tenant_id, cafe_id: state.cafe.id, category_id: categoryId,
             name_en: values.name_en.trim(), name_ne: values.name_ne.trim() || null,
@@ -548,11 +576,11 @@
           { name: 'description_ne', label: 'Nepali description', type: 'textarea', value: item.description_ne || '' },
           { name: 'price', label: 'Price', type: 'number', min: 0, step: '0.01', value: item.price, required: true },
           { name: 'photo_file', label: 'Replace image', type: 'file', accept: 'image/jpeg,image/png,image/webp', preview: item.photo_url || '', help: 'Upload a new image, or leave empty to keep the current one.' },
-          { name: 'photo_url', label: 'Or paste an image URL', type: 'url', value: item.photo_url || '' },
+          { name: 'photo_url', label: 'Or paste an image URL', type: 'url', value: item.photo_url || '', help: 'Must be a direct link that opens as a picture on its own.' },
           { name: 'sort_order', label: 'Sort order', type: 'number', value: item.sort_order },
           { name: 'available', label: 'Available now', type: 'checkbox', checked: item.available }
         ], async function (values) {
-          const photoUrl = values.photo_file ? await uploadMenuImage(values.photo_file) : (values.photo_url.trim() || null);
+          const photoUrl = await resolvePhotoUrl(values, item.photo_url || '');
           const { error: saveError } = await db.from('items').update({
             name_en: values.name_en.trim(), name_ne: values.name_ne.trim() || null,
             description_en: values.description_en.trim(), description_ne: values.description_ne.trim() || null,
@@ -723,9 +751,169 @@
     }
   }
 
+  const PROFILE_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  function withScheme(value, base) {
+    const raw = String(value || '').trim();
+    if (!raw) return null;
+    if (/^https?:\/\//i.test(raw)) return raw;
+    if (base) return base + raw.replace(/^[@/]+/, '');
+    return 'https://' + raw.replace(/^\/+/, '');
+  }
+
+  function imageFieldHtml(id, label, currentUrl, help, editable) {
+    const url = Q.safeUrl(currentUrl);
+    return '<div class="field"><label>' + label + '</label><div class="image-field">' +
+      (url ? '<img class="image-preview" data-photo src="' + Q.esc(url) + '" alt="">'
+ : '<div class="muted small">No ' + Q.esc(label.toLowerCase()) + ' yet.</div>') +
+      (editable
+        ? '<input id="' + id + 'File" type="file" accept="image/jpeg,image/png,image/webp">' +
+          '<input id="' + id + 'Url" type="url" placeholder="…or paste an image link" value="' + Q.esc(currentUrl || '') + '">' +
+          '<div><button class="btn btn-small btn-danger" type="button" id="' + id + 'Remove">Remove ' + Q.esc(label.toLowerCase()) + '</button></div>'
+        : '') +
+      '</div><small>' + help + '</small></div>';
+  }
+
+  function hoursRowHtml(day, entry, editable) {
+    const open = entry && entry.open ? entry.open : '09:00';
+    const close = entry && entry.close ? entry.close : '21:00';
+    const closed = !entry;
+    return '<div class="hours-row">' +
+      '<strong>' + day + '</strong>' +
+      '<label class="hours-closed"><input type="checkbox" data-hours-closed' + (closed ? ' checked' : '') +
+      (editable ? '' : ' disabled') + '> Closed</label>' +
+      '<input type="time" data-hours-open value="' + Q.esc(open) + '"' + (editable && !closed ? '' : ' disabled') + ' aria-label="' + day + ' opening time">' +
+      '<input type="time" data-hours-close value="' + Q.esc(close) + '"' + (editable && !closed ? '' : ' disabled') + ' aria-label="' + day + ' closing time">' +
+      '</div>';
+  }
+
+  async function renderProfile() {
+    const cafe = state.cafe;
+    const editable = canEditMenu();
+    const savedHours = Array.isArray(cafe.opening_hours) ? cafe.opening_hours : [];
+    const byDay = {};
+    savedHours.forEach(function (entry) {
+      if (entry && entry.day) byDay[String(entry.day).toLowerCase()] = entry;
+    });
+
+    app.innerHTML = (editable ? '' : '<div class="notice">' + (supportMode() ? 'Read-only support view.' : 'Business profile is available to cafe owners only.') + '</div>') +
+      '<div class="card"><div class="card-header"><h2>Business profile</h2><span class="muted small">Shown to customers on your menu</span></div>' +
+      '<div class="grid two">' +
+      '<div class="field"><label for="pfTagline">Tagline</label><input id="pfTagline" maxlength="120" value="' + Q.esc(cafe.tagline || '') + '"' + (editable ? '' : ' disabled') + ' placeholder="Fresh bread, proper coffee, no fuss."><small>Short line under your cafe name. 120 characters.</small></div>' +
+      '<div class="field"><label for="pfAddress">Address</label><input id="pfAddress" maxlength="220" value="' + Q.esc(cafe.address || '') + '"' + (editable ? '' : ' disabled') + ' placeholder="Lakeside, Pokhara"></div>' +
+      '<div class="field"><label for="pfPhone">Phone</label><input id="pfPhone" inputmode="numeric" value="' + Q.esc(cafe.phone || '') + '"' + (editable ? '' : ' disabled') + ' placeholder="9779801234567"><small>Digits only, country code included.</small></div>' +
+      '<div class="field"><label for="pfEmail">Email</label><input id="pfEmail" type="email" value="' + Q.esc(cafe.email || '') + '"' + (editable ? '' : ' disabled') + ' placeholder="hello@example.com"></div>' +
+      '<div class="field"><label for="pfWebsite">Website</label><input id="pfWebsite" type="url" value="' + Q.esc(cafe.website || '') + '"' + (editable ? '' : ' disabled') + ' placeholder="https://"></div>' +
+      '<div class="field"><label for="pfInstagram">Instagram</label><input id="pfInstagram" value="' + Q.esc(cafe.instagram || '') + '"' + (editable ? '' : ' disabled') + ' placeholder="@yourcafe"><small>Paste a link, or just the handle.</small></div>' +
+      '<div class="field"><label for="pfFacebook">Facebook</label><input id="pfFacebook" value="' + Q.esc(cafe.facebook || '') + '"' + (editable ? '' : ' disabled') + ' placeholder="yourcafe"><small>Paste a link, or just the page name.</small></div>' +
+      '</div>' +
+      '<div class="field"><label for="pfDescription">About your cafe</label><textarea id="pfDescription" rows="4" maxlength="1200"' + (editable ? '' : ' disabled') + ' placeholder="What you serve, who it is for, what makes the place worth stopping at.">' + Q.esc(cafe.description || '') + '</textarea><small>Up to 1200 characters. Customers see this on the menu page.</small></div>' +
+      '<div class="grid two">' +
+      imageFieldHtml('pfLogo', 'Logo', cafe.logo_url, 'Shown at the top of your menu.', editable) +
+      imageFieldHtml('pfBanner', 'Banner', cafe.banner_url, 'Wide photo behind your menu header.', editable) +
+      '</div></div>' +
+
+      '<div class="card" style="margin-top:12px"><div class="card-header"><h2>Opening hours</h2><span class="muted small">Leave a day closed to hide it</span></div>' +
+      PROFILE_DAYS.map(function (day) { return hoursRowHtml(day, byDay[day.toLowerCase()], editable); }).join('') +
+      '</div>' +
+
+      (editable ? '<div style="margin-top:12px"><button class="btn btn-primary" id="saveProfile" type="button">Save business profile</button></div>' : '');
+
+    Q.watchImages(app);
+    if (!editable) return;
+
+    app.querySelectorAll('.hours-row').forEach(function (row) {
+      const closed = row.querySelector('[data-hours-closed]');
+      const open = row.querySelector('[data-hours-open]');
+      const close = row.querySelector('[data-hours-close]');
+      closed.addEventListener('change', function () {
+        open.disabled = closed.checked;
+        close.disabled = closed.checked;
+      });
+    });
+
+    ['pfLogo', 'pfBanner'].forEach(function (id) {
+      const file = document.getElementById(id + 'File');
+      const url = document.getElementById(id + 'Url');
+      file.addEventListener('change', function () {
+        const chosen = file.files && file.files[0];
+        if (chosen) url.value = '';
+      });
+      url.addEventListener('input', function () {
+        if (url.value.trim()) file.value = '';
+      });
+      document.getElementById(id + 'Remove').addEventListener('click', async function () {
+        const column = id === 'pfLogo' ? 'logo_url' : 'banner_url';
+        const { error } = await db.from('cafes').update(column === 'logo_url' ? { logo_url: null } : { banner_url: null }).eq('id', state.cafe.id);
+        if (error) Q.toast(Q.friendlyError(error), 'error');
+        else { Q.toast((column === 'logo_url' ? 'Logo' : 'Banner') + ' removed.'); await loadCafes(); render(); }
+      });
+    });
+
+    document.getElementById('saveProfile').addEventListener('click', async function () {
+      const button = this;
+      button.disabled = true;
+      button.textContent = 'Saving…';
+      try {
+        const phone = String(document.getElementById('pfPhone').value || '').replace(/\D/g, '');
+        if (phone && (phone.length < 6 || phone.length > 15)) throw new Error('Phone must be 6 to 15 digits.');
+        const email = String(document.getElementById('pfEmail').value || '').trim();
+        if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('That email address does not look right.');
+
+        const patch = {
+          tagline: String(document.getElementById('pfTagline').value || '').trim().slice(0, 120) || null,
+          description: String(document.getElementById('pfDescription').value || '').trim().slice(0, 1200) || null,
+          address: String(document.getElementById('pfAddress').value || '').trim().slice(0, 220) || null,
+          phone: phone || null,
+          email: email || null,
+          website: withScheme(document.getElementById('pfWebsite').value),
+          instagram: withScheme(document.getElementById('pfInstagram').value, 'https://www.instagram.com/'),
+          facebook: withScheme(document.getElementById('pfFacebook').value, 'https://www.facebook.com/')
+        };
+
+        for (const column of ['website', 'instagram', 'facebook']) {
+          if (patch[column] && !/^https?:\/\//i.test(patch[column])) throw new Error('Links must start with http:// or https://');
+        }
+
+        for (const id of ['pfLogo', 'pfBanner']) {
+          const column = id === 'pfLogo' ? 'logo_url' : 'banner_url';
+          const chosen = document.getElementById(id + 'File').files[0];
+          const pasted = String(document.getElementById(id + 'Url').value || '').trim();
+          if (chosen) {
+            patch[column] = await uploadMenuImage(chosen);
+          } else if (pasted && pasted !== (cafe[column] || '')) {
+            if (!(await isImageUrl(pasted))) throw new Error('That ' + (column === 'logo_url' ? 'logo' : 'banner') + ' link does not load as an image.');
+            patch[column] = pasted;
+          } else {
+            patch[column] = cafe[column] || null;
+          }
+        }
+
+        const openingHours = [];
+        app.querySelectorAll('.hours-row').forEach(function (row) {
+          if (row.querySelector('[data-hours-closed]').checked) return;
+          const day = row.querySelector('strong').textContent;
+          const open = row.querySelector('[data-hours-open]').value;
+          const close = row.querySelector('[data-hours-close]').value;
+          if (open && close) openingHours.push({ day: day, open: open, close: close });
+        });
+        patch.opening_hours = openingHours;
+
+        const { error } = await db.from('cafes').update(patch).eq('id', state.cafe.id);
+        if (error) throw error;
+        Q.toast('Business profile saved.');
+        await loadCafes();
+        render();
+      } catch (error) {
+        Q.toast(Q.friendlyError(error), 'error');
+        button.disabled = false;
+        button.textContent = 'Save business profile';
+      }
+    });
+  }
+
   async function renderSettings() {
     const { data: sub } = await db.from('subscriptions').select('plan_name,status,paid_until,monthly_price').eq('cafe_id', state.cafe.id).maybeSingle();
-    const hours = JSON.stringify(state.cafe.opening_hours || []);
     const editable = canEditMenu();
     app.innerHTML = (editable ? '' : '<div class="notice">' + (supportMode() ? 'Read-only support view.' : 'Settings are available to cafe owners only.') + '</div>') +
       '<div class="card"><div class="card-header"><h2>Cafe settings</h2><span class="muted small">Slug cannot be changed</span></div>' +
@@ -738,32 +926,21 @@
       '<div class="field"><label>Menu language</label><select id="setLanguage"' + (editable ? '' : ' disabled') + '>' +
       '<option value="en"' + (state.cafe.language === 'en' ? ' selected' : '') + '>English first</option>' +
       '<option value="ne"' + (state.cafe.language === 'ne' ? ' selected' : '') + '>Nepali first</option></select></div>' +
-      '<div class="field"><label>Logo URL</label><input id="setLogo" type="url" value="' + Q.esc(state.cafe.logo_url || '') + '"' + (editable ? '' : ' disabled') + '></div>' +
-      '</div><div class="field"><label for="setHours">Opening hours (JSON)</label><textarea id="setHours"' + (editable ? '' : ' disabled') + '>' + Q.esc(hours) + '</textarea>' +
-      '<small>Example: [{"day":"Monday","open":"09:00","close":"21:00"}]</small></div>' +
-      (editable ? '<button class="btn btn-primary" id="saveSettings" type="button">Save settings</button>' : '') + '</div>' +
+      '</div>' +
+      (editable ? '<button class="btn btn-primary" id="saveSettings" type="button">Save settings</button>' : '') +
+      '<p class="muted small" style="margin-top:10px">Logo, banner, hours, address and contact details live under <a href="#profile">Business profile</a>.</p></div>' +
       '<div class="card" style="margin-top:12px"><div class="card-header"><h2>Plan</h2></div>' +
       '<p>' + (sub ? '<strong>' + Q.esc(sub.plan_name) + '</strong> · ' + Q.esc(sub.status) + ' · paid until ' + Q.esc(sub.paid_until || '—') + ' · ' + Q.money(sub.monthly_price, state.cafe.currency) + '/month' : 'No plan assigned yet.') + '</p>' +
       '<p class="muted small">Ask the platform owner to change your plan, paid date, or cafe status.</p></div>';
 
     if (!editable) return;
     document.getElementById('saveSettings').addEventListener('click', async function () {
-      let parsedHours;
-      try {
-        parsedHours = JSON.parse(document.getElementById('setHours').value || '[]');
-        if (!Array.isArray(parsedHours)) throw new Error('Opening hours must be a list.');
-      } catch (parseError) {
-        Q.toast('Opening hours must be valid JSON.', 'error');
-        return;
-      }
       const { error: updateError } = await db.from('cafes').update({
         name: document.getElementById('setName').value.trim(),
         whatsapp: document.getElementById('setWhatsapp').value.replace(/\D/g, ''),
         brand_color: document.getElementById('setColor').value,
         currency: document.getElementById('setCurrency').value.trim().slice(0, 8),
-        language: document.getElementById('setLanguage').value,
-        logo_url: document.getElementById('setLogo').value.trim() || null,
-        opening_hours: parsedHours
+        language: document.getElementById('setLanguage').value
       }).eq('id', state.cafe.id);
       if (updateError) Q.toast(Q.friendlyError(updateError), 'error');
       else {
@@ -784,7 +961,7 @@
           }).join('') + '</select><button class="btn btn-small btn-danger" id="applyTemplate">Replace menu with template</button></div>' +
           '<p class="muted small">This deletes the current menu for this cafe and creates the template items. Existing orders are not affected.</p></div>');
         document.getElementById('applyTemplate').addEventListener('click', async function () {
-          if (!confirm('Replace the current menu with this template?')) return;
+          if (!confirm('Replace the current menu with this template? This deletes every item in this menu, including any photos you have uploaded.')) return;
           const { error: rpcError } = await db.rpc('apply_template', {
             p_cafe_id: state.cafe.id,
             p_template_id: document.getElementById('templateSelect').value

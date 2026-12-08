@@ -23,7 +23,7 @@
     const logo = Q.safeUrl(cafe.logo_url);
     return '<div class="customer-header" style="background:' + Q.esc(cafe.brand_color || '#0f766e') + '">' +
       '<div class="brand-row">' +
-      (logo ? '<img src="' + Q.esc(logo) + '" alt="">' : '<img class="brand-logo" src="assets/logo-dark-128.png" alt="" width="34" height="34">') +
+      (logo ? '<img data-photo src="' + Q.esc(logo) + '" alt="">' : '<img class="brand-logo" src="assets/logo-dark-128.png" alt="" width="34" height="34">') +
       '<div><h1>' + Q.esc(cafe.name) + '</h1><p>Share your feedback' + (orderId ? ' for this order' : '') + '</p></div></div></div>' +
       '<div class="card"><form id="feedbackForm">' +
       '<div class="field"><label>Food rating</label><div class="stars" id="stars-food">' + starHtml('food', 0) + '</div></div>' +
@@ -79,6 +79,7 @@
       }
 
       app.innerHTML = formHtml(cafe, orderId);
+      Q.watchImages(app);
       ratings.food = 0;
       ratings.service = 0;
       ratings.overall = 0;

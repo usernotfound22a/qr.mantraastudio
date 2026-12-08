@@ -37,16 +37,58 @@
   function headerHtml() {
     const cafe = state.cafe;
     const logo = Q.safeUrl(cafe.logo_url);
+    const banner = Q.safeUrl(cafe.banner_url);
+    const tagline = String(cafe.tagline || '').trim();
+    const subtitle = tagline || (cafe.currency || 'Rs') + ' · Scan. Order. Enjoy.';
     let options = '<option value="">Takeaway / no table</option>';
     state.tables.forEach(function (table) {
       options += '<option value="' + Q.esc(table.id) + '"' + (state.table && state.table.id === table.id ? ' selected' : '') + '>Table ' + Q.esc(table.number) + (table.name && table.name !== 'Table ' + table.number ? ' — ' + Q.esc(table.name) : '') + '</option>';
     });
-    return '<div class="customer-header" style="background:' + Q.esc(cafe.brand_color || '#0f766e') + '">' +
+    return '<div class="customer-header' + (banner ? ' has-banner' : '') + '" style="background:' + Q.esc(cafe.brand_color || '#0f766e') + '">' +
+      (banner ? '<img class="header-banner" data-photo src="' + Q.esc(banner) + '" alt="">' : '') +
+      '<div class="header-inner">' +
       '<div class="brand-row">' +
-      (logo ? '<img src="' + Q.esc(logo) + '" alt="' + Q.esc(cafe.name) + ' logo">' : '<img class="brand-logo" src="assets/logo-dark-128.png" alt="" width="34" height="34">') +
-      '<div style="flex:1"><h1>' + Q.esc(cafe.name) + '</h1><p>' + Q.esc(cafe.currency || 'Rs') + ' · Scan. Order. Enjoy.</p></div></div>' +
+      (logo ? '<img data-photo src="' + Q.esc(logo) + '" alt="' + Q.esc(cafe.name) + ' logo">' : '<img class="brand-logo" src="assets/logo-dark-128.png" alt="" width="34" height="34">') +
+      '<div style="flex:1"><h1>' + Q.esc(cafe.name) + '</h1><p>' + Q.esc(subtitle) + '</p></div></div>' +
       '<div class="field" style="margin:12px 0 0"><label for="tableSelect">Your table</label>' +
-      '<select id="tableSelect">' + options + '</select></div></div>';
+      '<select id="tableSelect">' + options + '</select></div></div></div>';
+  }
+
+  function infoHtml() {
+    const cafe = state.cafe;
+    const description = String(cafe.description || '').trim();
+    const address = String(cafe.address || '').trim();
+    const phone = String(cafe.phone || '').replace(/\D/g, '');
+    const email = String(cafe.email || '').trim();
+    const website = Q.safeUrl(cafe.website);
+    const instagram = Q.safeUrl(cafe.instagram);
+    const facebook = Q.safeUrl(cafe.facebook);
+    const hours = Array.isArray(cafe.opening_hours) ? cafe.opening_hours : [];
+
+    if (!description && !address && !phone && !email && !website && !instagram && !facebook && !hours.length) return '';
+
+    let rows = '';
+    if (address) rows += '<div class="info-row"><span>Address</span><span>' + Q.esc(address) + '</span></div>';
+    if (hours.length) {
+      rows += '<div class="info-row"><span>Hours</span><span>' + hours.map(function (entry) {
+        return Q.esc(entry.day || '') + ' ' + Q.esc(entry.open || '') + '–' + Q.esc(entry.close || '');
+      }).join('<br>') + '</span></div>';
+    }
+    if (phone) rows += '<div class="info-row"><span>Phone</span><a href="tel:' + Q.esc(phone) + '">' + Q.esc(phone) + '</a></div>';
+    if (email) rows += '<div class="info-row"><span>Email</span><a href="mailto:' + Q.esc(email) + '">' + Q.esc(email) + '</a></div>';
+    if (website) rows += '<div class="info-row"><span>Website</span><a href="' + Q.esc(website) + '" target="_blank" rel="noopener noreferrer">' + Q.esc(website.replace(/^https?:\/\//, '')) + '</a></div>';
+
+    let socials = '';
+    if (instagram) socials += '<a class="info-social" href="' + Q.esc(instagram) + '" target="_blank" rel="noopener noreferrer">Instagram</a>';
+    if (facebook) socials += '<a class="info-social" href="' + Q.esc(facebook) + '" target="_blank" rel="noopener noreferrer">Facebook</a>';
+
+    return '<details class="cafe-info">' +
+      '<summary>About ' + Q.esc(cafe.name) + '</summary>' +
+      '<div class="cafe-info-body">' +
+      (description ? '<p>' + Q.esc(description) + '</p>' : '') +
+      (rows ? '<div class="info-rows">' + rows + '</div>' : '') +
+      (socials ? '<div class="info-socials">' + socials + '</div>' : '') +
+      '</div></details>';
   }
 
   function optionsHtml(item) {
@@ -85,7 +127,7 @@
       (item.description_ne && item.description_ne !== item.description_en ? '<div class="item-desc">' + Q.esc(item.description_ne) + '</div>' : '') +
       '</div>' +
       '<div class="item-price">' + Q.money(item.price, state.cafe.currency) + '</div>' +
-      (photo ? '<img class="item-photo" src="' + Q.esc(photo) + '" alt="">' : '') +
+      (photo ? '<img class="item-photo" data-photo src="' + Q.esc(photo) + '" alt="">' : '') +
       optionsHtml(item) +
       '<div class="full"><button class="btn btn-primary btn-small" data-add="' + Q.esc(item.id) + '"' + (available ? '' : ' disabled') + '>' +
       (available ? 'Add to order' : 'Sold out') + '</button></div></article>';
@@ -93,7 +135,7 @@
 
   function renderMenu() {
     const cafe = state.cafe;
-    let html = headerHtml();
+    let html = headerHtml() + infoHtml();
     if (!state.table) {
       html += '<div class="notice">No table selected. You can still order takeaway.</div>';
     }
@@ -108,6 +150,7 @@
     });
     html += '<p class="muted small" style="text-align:center;margin-top:24px">Powered by QR Mantraa · ' + Q.esc(cafe.name) + '</p>';
     app.innerHTML = html;
+    Q.watchImages(app);
     renderCartBar();
     renderCartPanel();
   }
@@ -411,7 +454,8 @@
     }
 
     const slug = route.slug;
-    const cacheKey = 'qrmenu_cache_' + slug;
+    const cacheKey = 'qrmenu_cache_v2_' + slug;
+    try { localStorage.removeItem('qrmenu_cache_' + slug); } catch (_) {}
     app.innerHTML = Q.loading('Loading menu…');
     flushPendingOrders();
 

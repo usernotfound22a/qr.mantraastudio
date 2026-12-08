@@ -36,6 +36,16 @@
     }
   };
 
+  // Drops any photo that fails to load so a dead link never shows as a broken box.
+  Q.watchImages = function (root) {
+    const scope = root || document;
+    scope.querySelectorAll('img[data-photo]').forEach(function (img) {
+      const drop = function () { if (img.parentNode) img.remove(); };
+      if (img.complete && img.naturalWidth === 0) { drop(); return; }
+      img.addEventListener('error', drop);
+    });
+  };
+
   Q.slugify = function (value) {
     return String(value || '')
       .toLowerCase()

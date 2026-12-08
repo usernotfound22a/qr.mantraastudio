@@ -64,6 +64,15 @@ create table if not exists public.cafes (
   language text not null default 'en' check (language in ('en', 'ne')),
   opening_hours jsonb not null default '[]'::jsonb,
   status text not null default 'active' check (status in ('active', 'paused')),
+  tagline text check (tagline is null or char_length(tagline) <= 120),
+  description text check (description is null or char_length(description) <= 1200),
+  address text check (address is null or char_length(address) <= 220),
+  phone text check (phone is null or phone = '' or phone ~ '^[0-9]{6,15}$'),
+  email text check (email is null or email = '' or email ~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'),
+  website text check (website is null or website = '' or website ~* '^https?://'),
+  instagram text check (instagram is null or instagram = '' or instagram ~* '^https?://'),
+  facebook text check (facebook is null or facebook = '' or facebook ~* '^https?://'),
+  banner_url text check (banner_url is null or banner_url = '' or banner_url ~* '^https?://'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -325,7 +334,11 @@ returns boolean language sql security definer stable set search_path = '' as $$
 $$;
 
 -- Safe public cafe status, used by customers to show a polite paused message.
-create or replace function private.cafe_public_status(p_slug text)
+-- Dropped first because the return type changes with the business profile columns.
+drop function if exists public.cafe_public_status(text);
+drop function if exists private.cafe_public_status(text);
+
+create function private.cafe_public_status(p_slug text)
 returns table (
   id uuid,
   name text,
@@ -333,9 +346,19 @@ returns table (
   status text,
   brand_color text,
   logo_url text,
+  banner_url text,
   currency text,
   language text,
-  whatsapp text
+  whatsapp text,
+  tagline text,
+  description text,
+  address text,
+  phone text,
+  email text,
+  website text,
+  instagram text,
+  facebook text,
+  opening_hours jsonb
 )
 language sql security definer stable set search_path = '' as $$
   select
@@ -345,14 +368,24 @@ language sql security definer stable set search_path = '' as $$
     case when private.cafe_is_public(c.id) then 'active' else 'paused' end,
     c.brand_color,
     c.logo_url,
+    nullif(c.banner_url, ''),
     c.currency,
     c.language,
-    c.whatsapp
+    c.whatsapp,
+    nullif(c.tagline, ''),
+    nullif(c.description, ''),
+    nullif(c.address, ''),
+    nullif(c.phone, ''),
+    nullif(c.email, ''),
+    nullif(c.website, ''),
+    nullif(c.instagram, ''),
+    nullif(c.facebook, ''),
+    coalesce(c.opening_hours, '[]'::jsonb)
   from public.cafes c
   where c.slug = p_slug;
 $$;
 
-create or replace function public.cafe_public_status(p_slug text)
+create function public.cafe_public_status(p_slug text)
 returns table (
   id uuid,
   name text,
@@ -360,9 +393,19 @@ returns table (
   status text,
   brand_color text,
   logo_url text,
+  banner_url text,
   currency text,
   language text,
-  whatsapp text
+  whatsapp text,
+  tagline text,
+  description text,
+  address text,
+  phone text,
+  email text,
+  website text,
+  instagram text,
+  facebook text,
+  opening_hours jsonb
 )
 language sql security invoker stable set search_path = '' as $$
   select * from private.cafe_public_status(p_slug);
