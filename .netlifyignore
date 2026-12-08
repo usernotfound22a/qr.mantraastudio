@@ -1,0 +1,12 @@
+.env*
+LOGIN-DETAILS.md
+.vercel
+.git
+.gitignore
+.vercelignore
+.netlifyignore
+*.md
+sql
+supabase
+flow-mcp
+ad
