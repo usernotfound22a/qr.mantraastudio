@@ -48,6 +48,7 @@
         <a class="nav-login" href="login.html">Log in</a>
         <a class="btn btn-small" href="https://wa.me/9779827191231?text=Hi%20QR%20Mantraa%2C%20I%20would%20like%20a%20short%20demo." target="_blank" rel="noopener">Book a demo</a>
       </nav>
+      <div class="scroll-progress" aria-hidden="true"><span></span></div>
     </div>
   </header>
 
@@ -116,12 +117,21 @@
     </section>
 
     <div class="strip">
-      <div class="wrap strip-inner">
-        <span>Permanent table QR codes</span>
-        <span>Dine-in or takeaway</span>
-        <span>Saved orders</span>
-        <span>Staff status view</span>
-        <span>Feedback</span>
+      <div class="strip-track">
+        <div class="strip-inner">
+          <span>Permanent table QR codes</span>
+          <span>Dine-in or takeaway</span>
+          <span>Saved orders</span>
+          <span>Staff status view</span>
+          <span>Feedback</span>
+        </div>
+        <div class="strip-inner" aria-hidden="true">
+          <span>Permanent table QR codes</span>
+          <span>Dine-in or takeaway</span>
+          <span>Saved orders</span>
+          <span>Staff status view</span>
+          <span>Feedback</span>
+        </div>
       </div>
     </div>
 
@@ -406,7 +416,7 @@
     </div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.0/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.0/build/qrcode.min.js" integrity="sha384-cis6rHaubFFg4u43HmrdI+X3wd2e5Vh2VxFSajC+XXESLbkXR9bnOIcoQBn+kGdc" crossorigin="anonymous"></script>
   <script src="assets/landing.js"></script>
 </body>
 </html>

@@ -41,6 +41,36 @@
 
   window.__qrRevealReady = true;
 
+  if (!reduceMotion) {
+    var progress = document.querySelector('.scroll-progress span');
+    var heroVisual = document.querySelector('.hero-visual');
+    var ticking = false;
+
+    var onScroll = function () {
+      if (progress) {
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        progress.style.width = (max > 0 ? Math.min(1, window.scrollY / max) * 100 : 0) + '%';
+      }
+      if (heroVisual) {
+        var rect = heroVisual.getBoundingClientRect();
+        var centre = rect.top + rect.height / 2;
+        var shift = (window.innerHeight / 2 - centre) * 0.05;
+        heroVisual.style.transform = 'translateY(' + Math.max(-26, Math.min(26, shift)).toFixed(1) + 'px)';
+      }
+      ticking = false;
+    };
+
+    var requestTick = function () {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(onScroll);
+    };
+
+    window.addEventListener('scroll', requestTick, { passive: true });
+    window.addEventListener('resize', requestTick);
+    onScroll();
+  }
+
   var video = document.querySelector('.phone-video');
   if (video) {
     if (reduceMotion) {
